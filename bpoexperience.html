@@ -1,0 +1,1122 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Journey Timeline Map</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      min-height: 100%;
+    }
+    
+    * {
+      box-sizing: border-box;
+    }
+    
+    .container {
+      width: 100%;
+      min-height: 100%;
+      padding: 0;
+      position: relative;
+    }
+    
+    .header {
+      text-align: center;
+      background: #ffffff;
+      padding: 80px 50px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      width: 100vw;
+      margin: 0;
+      margin-left: calc(-50vw + 50%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+      position: relative;
+    }
+    
+    .title {
+      font-size: 48px;
+      font-weight: bold;
+      color: #10b981;
+      margin: 0;
+      text-shadow: none;
+    }
+    
+    .subtitle {
+      font-size: 18px;
+      font-weight: 300;
+      color: #1f2937;
+      margin: 15px auto 0;
+      max-width: 600px;
+      text-shadow: none;
+      opacity: 1;
+    }
+    
+    .map-container {
+      position: relative;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 60px 40px;
+      height: 4000px;
+    }
+    
+    .stop {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      transition: transform 0.3s ease;
+    }
+    
+    .stop:hover {
+      transform: scale(1.05);
+    }
+    
+    .stop-marker {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 16px;
+      color: #10b981;
+      flex-shrink: 0;
+      border: 3px solid #ffffff;
+    }
+    
+    .stop-content {
+      background: #ffffff;
+      padding: 0;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      min-width: 200px;
+      max-width: 220px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .stop-image {
+      width: 100%;
+      height: 120px;
+      background-size: cover;
+      background-position: center;
+    }
+    
+    .stop-text {
+      padding: 15px 20px;
+    }
+    
+    .stop-day {
+      font-size: 11px;
+      color: #10b981;
+      font-weight: 600;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .stop-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #1f2937;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .stop-description {
+      font-size: 12px;
+      color: #666;
+      margin-top: 6px;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    
+    .pause-button {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 1000;
+    }
+    
+    .pause-button:hover {
+      background: #f3f4f6;
+      transform: scale(1.1);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+    }
+    
+    .pause-icon,
+    .play-icon {
+      display: none;
+    }
+    
+    .pause-icon.active,
+    .play-icon.active {
+      display: block;
+    }
+    
+    .plane {
+      position: absolute;
+      width: 50px;
+      height: 50px;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+      z-index: 100;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    
+    .plane:hover {
+      filter: drop-shadow(0 12px 24px rgba(0,0,0,0.5));
+    }
+    
+    .stop.left {
+      left: 10%;
+    }
+    
+    .stop.right {
+      right: 10%;
+      flex-direction: row-reverse;
+    }
+    
+    .background-decoration {
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.1;
+      pointer-events: none;
+      z-index: 0;
+    }
+    
+    .decoration-1 {
+      width: 300px;
+      height: 300px;
+      background: #ffffff;
+      top: 10%;
+      left: 5%;
+      animation: float 20s ease-in-out infinite;
+    }
+    
+    .decoration-2 {
+      width: 200px;
+      height: 200px;
+      background: #ffffff;
+      top: 30%;
+      right: 8%;
+      animation: float 15s ease-in-out infinite 2s;
+    }
+    
+    .decoration-3 {
+      width: 400px;
+      height: 400px;
+      background: #ffffff;
+      top: 50%;
+      left: 10%;
+      animation: float 25s ease-in-out infinite 5s;
+    }
+    
+    .decoration-4 {
+      width: 250px;
+      height: 250px;
+      background: #ffffff;
+      top: 70%;
+      right: 15%;
+      animation: float 18s ease-in-out infinite 3s;
+    }
+    
+    .decoration-5 {
+      width: 350px;
+      height: 350px;
+      background: #ffffff;
+      top: 85%;
+      left: 20%;
+      animation: float 22s ease-in-out infinite 7s;
+    }
+    
+    .decoration-6 {
+      width: 180px;
+      height: 180px;
+      background: #ffffff;
+      top: 15%;
+      right: 25%;
+      animation: float 16s ease-in-out infinite 4s;
+    }
+    
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+      }
+      50% {
+        transform: translateY(-30px) scale(1.1);
+      }
+    }
+    
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 20px;
+    }
+    
+    .modal-overlay.active {
+      display: flex;
+    }
+    
+    .modal-content {
+      background: #ffffff;
+      border-radius: 20px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 90%;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      animation: modalSlideIn 0.3s ease-out;
+    }
+    
+    @keyframes modalSlideIn {
+      from {
+        transform: scale(0.8);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+    
+    .modal-image {
+      width: 100%;
+      height: 300px;
+      background-size: cover;
+      background-position: center;
+      border-radius: 20px 20px 0 0;
+    }
+    
+    .modal-text {
+      padding: 40px;
+    }
+    
+    .modal-day {
+      font-size: 16px;
+      color: #10b981;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    
+    .modal-title {
+      font-size: 36px;
+      font-weight: bold;
+      color: #1f2937;
+      margin: 0 0 15px 0;
+    }
+    
+    .modal-description {
+      font-size: 18px;
+      color: #666;
+      line-height: 1.6;
+    }
+    
+    .modal-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95);
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #1f2937;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    
+    .modal-close:hover {
+      background: #ffffff;
+      transform: scale(1.1);
+    }
+    
+    .stop-content {
+      cursor: pointer;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .stop-content:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+    }
+    
+    @media (max-width: 768px) {
+      .container {
+        padding: 40px 20px;
+      }
+      
+      .title {
+        font-size: 36px;
+      }
+      
+      .stop {
+        flex-direction: column !important;
+        align-items: center;
+        gap: 15px;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%);
+      }
+      
+      .stop:hover {
+        transform: translateX(-50%) scale(1.05);
+      }
+      
+      .stop-content {
+        min-width: 200px;
+        text-align: center;
+      }
+      
+      .modal-content {
+        max-height: 95%;
+      }
+      
+      .modal-image {
+        height: 200px;
+      }
+      
+      .modal-text {
+        padding: 30px 25px;
+      }
+      
+      .modal-title {
+        font-size: 28px;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="container">
+   <div class="background-decoration decoration-1"></div>
+   <div class="background-decoration decoration-2"></div>
+   <div class="background-decoration decoration-3"></div>
+   <div class="background-decoration decoration-4"></div>
+   <div class="background-decoration decoration-5"></div>
+   <div class="background-decoration decoration-6"></div>
+   <header class="header">
+    <h1 class="title" id="journeyTitle">The ResultsCX Experience</h1>
+    <p class="subtitle" id="journeySubtitle">"What we learned, experienced, and discovered in the BPO industry"</p>
+   </header>
+   <div class="map-container">
+    <div class="plane" id="plane">
+     <svg viewbox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M50 10 L90 80 L50 70 L10 80 Z" fill="#ffffff" stroke="#10b981" stroke-width="2" /> <path d="M50 70 L50 50" stroke="#10b981" stroke-width="3" /> <circle cx="50" cy="45" r="8" fill="#10b981" />
+     </svg>
+    </div>
+    <div class="stop left" style="top: 80px;" data-day="1">
+     <div class="stop-marker">
+      1
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/d8a7d50a4c0329ff7b271a421ca33c1c.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 1
+       </div>
+       <h2 class="stop-title" id="day1Title">First Day</h2>
+       <p class="stop-description">On my first day, our team assisted applicants in creating their company profiles by guiding them through each step and helping them understand the process, while also exploring the company website to learn where applicants should register and where to gather needed information. I initially struggled with navigating the website and accounts since everything was still unfamiliar, but I was able to rely on skills taught in school such as communication, writing, and reasoning. However, personally assisting people in a step-by-step manner was new to me, and it made me realize that I need to familiarize myself with each task to perform better. Overall, the day taught me the importance of patience and preparation, and I hope to steadily improve in the coming days.</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop right" style="top: 420px;" data-day="2">
+     <div class="stop-marker">
+      2
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/92c8901518e218d4a79dc87abc307a3c.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 2
+       </div>
+       <h2 class="stop-title" id="day2Title">Keeping Organized</h2>
+       <p class="stop-description">Today, my team and I organized important printed papers and learned how applicants would use them, and we were also given access to various company accounts and computers so we could explore the website more efficiently. Although approaching applicants still made me a bit nervous, I continued to assist them whenever needed and used my communication skills from school to guide them properly. There were no tasks that felt unfamiliar today, and I especially enjoyed the computer-based responsibilities that involved organizing and tracking information. Overall, I felt more comfortable and confident with the workflow and enjoyed gaining more experience.</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop left" style="top: 760px;" data-day="3">
+     <div class="stop-marker">
+      3
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/e4a79b490ff6460fffa6a5801098a50a.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 3
+       </div>
+       <h2 class="stop-title" id="day3Title">On the Task!</h2>
+       <p class="stop-description">Today, we conducted phone calls with applicants to exchange necessary information and organized applicant data in Excel sheets, which helped me practice both communication and digital organization. I struggled a bit with Excel since I hadn’t used it often, but I managed to learn quickly through hands-on experience. Communication skills were something I learned in school, but using Excel is no longer taught, so I appreciated the opportunity to improve. My main takeaway is that understanding different software—especially Excel—will be extremely useful in the future, and I want to continue studying it.</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop right" style="top: 1100px;" data-day="4">
+     <div class="stop-marker">
+      4
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/ebed610b1ad26ea214e9f3605354277d.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 4
+       </div>
+       <h2 class="stop-title" id="day4Title">Mastering Tasks</h2>
+       <p class="stop-description">Today, we assisted applicants with their assessments and continued organizing their information in Excel, but since I had already done these tasks before, I approached them with more confidence and focused on improving my accuracy and workflow. I didn’t encounter any difficulties, and I relied on communication skills learned in school while continuing to develop Excel skills through experience. Overall, the day helped strengthen both my technical and interpersonal skills, showing me that consistency and repetition truly help build confidence.</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop left" style="top: 1440px;" data-day="5">
+     <div class="stop-marker">
+      5
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/4929316d2ea0d41e89100c35b30d451a.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 5
+       </div>
+       <h2 class="stop-title" id="day5Title">The ERP Booth Project</h2>
+       <p class="stop-description">Today, one of our mentors, Miss Kris, introduced us to a new project, giving us five days to plan an ERP (Employee Referral Program) booth using marketing strategies, which required brainstorming ideas, collaborating closely as a team, and continuing our usual role of assisting applicants with their assessments. Although generating ideas for the booth was challenging at first, teamwork helped make the process easier, and I realized that planning and organizing—while not formally taught—are skills we often practice in school. The task encouraged creativity and problem-solving, and I enjoyed developing ideas with my group.</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop right" style="top: 1780px;" data-day="6">
+     <div class="stop-marker">
+      6
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/bfc4d8bde0a8f280208538dd20de95d1.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 6
+       </div>
+       <h2 class="stop-title" id="day6Title">Mentoring New Interns</h2>
+       <p class="stop-description">Today, new interns from Mactan National Highschool joined us. And for the rest of the day, we were tasked to guide them through the tasks we normally perform, showing them how to assist applicants and how to access the necessary computers and accounts, which made me realize how much I had already learned. I didn’t struggle with any responsibilities today, as everything felt familiar and manageable, and the experience helped me practice clear communication and leadership. Overall, the day helped me build confidence and form new connections with the interns.</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop left" style="top: 2120px;" data-day="7">
+     <div class="stop-marker">
+      7
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/c87da3f1db0fb2e3b69349a1ad166f50.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 7
+       </div>
+       <h2 class="stop-title" id="day7Title">A Matter of Inspiration</h2>
+       <p class="stop-description">Today, I designed infographics for the ERP booth using accurate and appealing information, and our team continued planning interactive features and additional content that could attract employees to participate in the program. Although I initially lacked inspiration, I still managed to complete my tasks effectively by applying design skills similar to those used in school activities. Finishing everything on time made me feel relieved and proud because I value maintaining a balance between work and personal life and avoiding unfinished tasks at home..</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop right" style="top: 2460px;" data-day="8">
+     <div class="stop-marker">
+      8
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/355258aeafe2bd680de1d82fa17f4aa1.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 8
+       </div>
+       <h2 class="stop-title" id="day8Title">Preparations</h2>
+       <p class="stop-description">Today, our team compiled all our ERP booth materials—including ads, brochures, sketches, and other plans—into a PowerPoint for our upcoming presentation, while also preparing for next week’s culmination event by planning snacks, tokens, responsibilities, and the program flow. Handling both the booth and the culmination tasks at once felt overwhelming, but I managed by staying organized and relying on the workload management skills I’ve developed in school. The day helped me strengthen my time-management abilities and contribute meaningfully to the team despite the busy schedule..</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop left" style="top: 2800px;" data-day="9">
+     <div class="stop-marker">
+      9
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/2d75508a7a7bf247ef8e8069850441a9.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 9
+       </div>
+       <h2 class="stop-title" id="day9Title">Plans Into Motion</h2>
+       <p class="stop-description">Over the weekend, our team finalized our plans for the upcoming culmination, and by Monday we began putting everything into action. We carefully bought the tokens, prepared paper bags, wrote personalized letters, and even reserved a box of mini donuts—all while making sure we stayed within our strict budget. It was a day filled with organization, teamwork, and resourcefulness, and it felt rewarding to see our ideas slowly turn into something tangible for the event..</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop right" style="top: 3140px;" data-day="10">
+     <div class="stop-marker">
+      10
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/1cbd9b2c6fc260cca93ce3cce69159be.png') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        DAY 10
+       </div>
+       <h2 class="stop-title" id="day10Title">Dual Preparations</h2>
+       <p class="stop-description">Today was dedicated to preparing for both the culmination and our ERP booth presentation, which were scheduled for the same day, making our workload heavier than usual. We organized our materials, refined our ideas, and made sure all visual components were ready for presenting. We also had the chance to speak with the Mactan interns, allowing us to exchange experiences and strengthen our collaboration. Despite the pressure, teamwork helped keep everything manageable.</p>
+      </div>
+     </div>
+    </div>
+    <div class="stop left" style="top: 3600px;" data-day="11">
+     <div class="stop-marker">
+      🎉
+     </div>
+     <div class="stop-content">
+      <div class="stop-image" style="background: url('https://img.sanishtech.com/u/53373566ad77fc0f61dd6100d5df0891.jpg') center center / cover no-repeat;"></div>
+      <div class="stop-text">
+       <div class="stop-day">
+        CULMINATING DAY
+       </div>
+       <h2 class="stop-title" id="culminatingDayTitle">The End</h2>
+       <p class="stop-description">During the culmination day, we presented our ERP booth marketing strategy in front of one of the TAs, Miss Kris, as well as the Mactan interns, and the presentation went smoothly and confidently. In the afternoon, we shifted our focus to the culmination itself—preparing the venue, welcoming our Adviser, Ma'am Alona, as well as her intern, Ayesha Cortes, and ensuring everything flowed according to plan. The event ended wonderfully, filled with laughter, gratitude, and heartfelt goodbyes, marking a meaningful close to our immersion journey.</p>
+      </div>
+     </div>
+    </div>
+   </div><button class="pause-button" id="pauseButton" aria-label="Pause animation">
+    <svg class="pause-icon active" width="24" height="24" viewbox="0 0 24 24" fill="none"><rect x="6" y="4" width="4" height="16" fill="#10b981" rx="1" /> <rect x="14" y="4" width="4" height="16" fill="#10b981" rx="1" />
+    </svg>
+    <svg class="play-icon" width="24" height="24" viewbox="0 0 24 24" fill="none"><path d="M8 5 L8 19 L19 12 Z" fill="#10b981" />
+    </svg></button>
+   <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-content"><button class="modal-close" id="modalClose" aria-label="Close modal">✕</button>
+     <div class="modal-image" id="modalImage"></div>
+     <div class="modal-text">
+      <div class="modal-day" id="modalDay"></div>
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <p class="modal-description" id="modalDescription"></p>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      journey_title: "Adventure Timeline",
+      journey_subtitle: "Follow the journey through Europe's most iconic destinations",
+      primary_color: "#10b981",
+      secondary_color: "#059669",
+      accent_color: "#10b981",
+      text_color: "#1f2937",
+      background_color: "#ffffff",
+      day1_title: "Paris, France",
+      day2_title: "Brussels, Belgium",
+      day3_title: "Amsterdam, Netherlands",
+      day4_title: "Barcelona, Spain",
+      day5_title: "Madrid, Spain",
+      day6_title: "Florence, Italy",
+      day7_title: "Rome, Italy",
+      day8_title: "Venice, Italy",
+      day9_title: "Vienna, Austria",
+      day10_title: "Athens, Greece",
+      culminating_day_title: "Santorini, Greece"
+    };
+    
+    async function onConfigChange(config) {
+      const journeyTitle = document.getElementById('journeyTitle');
+      const journeySubtitle = document.getElementById('journeySubtitle');
+      const day1Title = document.getElementById('day1Title');
+      const day2Title = document.getElementById('day2Title');
+      const day3Title = document.getElementById('day3Title');
+      const day4Title = document.getElementById('day4Title');
+      const day5Title = document.getElementById('day5Title');
+      const day6Title = document.getElementById('day6Title');
+      const day7Title = document.getElementById('day7Title');
+      const day8Title = document.getElementById('day8Title');
+      const day9Title = document.getElementById('day9Title');
+      const day10Title = document.getElementById('day10Title');
+      const culminatingDayTitle = document.getElementById('culminatingDayTitle');
+      
+      journeyTitle.textContent = config.journey_title || defaultConfig.journey_title;
+      journeySubtitle.textContent = config.journey_subtitle || defaultConfig.journey_subtitle;
+      day1Title.textContent = config.day1_title || defaultConfig.day1_title;
+      day2Title.textContent = config.day2_title || defaultConfig.day2_title;
+      day3Title.textContent = config.day3_title || defaultConfig.day3_title;
+      day4Title.textContent = config.day4_title || defaultConfig.day4_title;
+      day5Title.textContent = config.day5_title || defaultConfig.day5_title;
+      day6Title.textContent = config.day6_title || defaultConfig.day6_title;
+      day7Title.textContent = config.day7_title || defaultConfig.day7_title;
+      day8Title.textContent = config.day8_title || defaultConfig.day8_title;
+      day9Title.textContent = config.day9_title || defaultConfig.day9_title;
+      day10Title.textContent = config.day10_title || defaultConfig.day10_title;
+      culminatingDayTitle.textContent = config.culminating_day_title || defaultConfig.culminating_day_title;
+      
+      const primaryColor = config.primary_color || defaultConfig.primary_color;
+      const secondaryColor = config.secondary_color || defaultConfig.secondary_color;
+      const accentColor = config.accent_color || defaultConfig.accent_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      const backgroundColor = config.background_color || defaultConfig.background_color;
+      
+      document.body.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+      
+      journeyTitle.style.color = accentColor;
+      journeySubtitle.style.color = textColor;
+      
+      document.querySelectorAll('.stop-content').forEach(content => {
+        content.style.backgroundColor = backgroundColor;
+      });
+      
+      document.querySelectorAll('.stop-title').forEach(title => {
+        title.style.color = textColor;
+      });
+      
+      document.querySelectorAll('.stop-day').forEach(day => {
+        day.style.color = accentColor;
+      });
+      
+      document.querySelectorAll('.stop-marker').forEach(marker => {
+        marker.style.backgroundColor = backgroundColor;
+        marker.style.color = accentColor;
+        marker.style.borderColor = backgroundColor;
+      });
+      
+      const pauseButton = document.getElementById('pauseButton');
+      if (pauseButton) {
+        pauseButton.style.backgroundColor = backgroundColor;
+        
+        const pauseIcon = pauseButton.querySelector('.pause-icon rect');
+        const playIcon = pauseButton.querySelector('.play-icon path');
+        if (pauseIcon) {
+          pauseButton.querySelectorAll('.pause-icon rect').forEach(rect => {
+            rect.setAttribute('fill', accentColor);
+          });
+        }
+        if (playIcon) playIcon.setAttribute('fill', accentColor);
+      }
+      
+      const planeSvg = document.querySelector('.plane svg');
+      if (planeSvg) {
+        const planePath = planeSvg.querySelector('path');
+        const planeStroke = planeSvg.querySelectorAll('[stroke="#10b981"]');
+        const planeCircle = planeSvg.querySelector('circle');
+        
+        if (planePath) planePath.setAttribute('stroke', accentColor);
+        planeStroke.forEach(el => el.setAttribute('stroke', accentColor));
+        if (planeCircle) planeCircle.setAttribute('fill', accentColor);
+      }
+    }
+    
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.primary_color || defaultConfig.primary_color,
+            set: (value) => {
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.secondary_color || defaultConfig.secondary_color,
+            set: (value) => {
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ secondary_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.accent_color || defaultConfig.accent_color,
+            set: (value) => {
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ accent_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (value) => {
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            }
+          },
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              if (window.elementSdk) {
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+    
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["journey_title", config.journey_title || defaultConfig.journey_title],
+        ["journey_subtitle", config.journey_subtitle || defaultConfig.journey_subtitle],
+        ["day1_title", config.day1_title || defaultConfig.day1_title],
+        ["day4_title", config.day4_title || defaultConfig.day4_title],
+        ["day7_title", config.day7_title || defaultConfig.day7_title],
+        ["day11_title", config.culminating_day_title || defaultConfig.culminating_day_title]
+      ]);
+    }
+    
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+    
+    // Plane animation logic
+    const plane = document.getElementById('plane');
+    const stops = document.querySelectorAll('.stop');
+    const mapContainer = document.querySelector('.map-container');
+    
+    const allStops = Array.from(stops).sort((a, b) => 
+      parseInt(a.dataset.day) - parseInt(b.dataset.day)
+    );
+    
+    const stopPositions = [];
+    
+    function calculateStopPositions() {
+      stopPositions.length = 0;
+      allStops.forEach(stop => {
+        const marker = stop.querySelector('.stop-marker');
+        const markerRect = marker.getBoundingClientRect();
+        const containerRect = mapContainer.getBoundingClientRect();
+        
+        stopPositions.push({
+          day: parseInt(stop.dataset.day),
+          x: markerRect.left - containerRect.left + markerRect.width / 2 - 25,
+          y: markerRect.top - containerRect.top + markerRect.height / 2 - 25
+        });
+      });
+    }
+    
+    calculateStopPositions();
+    
+    let currentStopIndex = 0;
+    let currentPlaneX = stopPositions[0].x;
+    let currentPlaneY = stopPositions[0].y;
+    let targetPlaneX = stopPositions[0].x;
+    let targetPlaneY = stopPositions[0].y;
+    let currentPlaneAngle = 0;
+    let targetPlaneAngle = 0;
+    
+    // Position plane at first stop
+    plane.style.left = `${stopPositions[0].x}px`;
+    plane.style.top = `${stopPositions[0].y}px`;
+    
+    // Smooth easing function
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+    
+    // Animation variables
+    let isAnimating = false;
+    let animationStart = null;
+    const animationDuration = 3000;
+    let startX = 0;
+    let startY = 0;
+    let startAngle = 0;
+    let controlX = 0;
+    let controlY = 0;
+    let isPaused = false;
+    let pausedTime = 0;
+    let pausedElapsed = 0;
+    let nextFlightTimeout = null;
+    let animationFrameId = null;
+    
+    function animatePlane(timestamp) {
+      if (isPaused) {
+        animationFrameId = null;
+        return;
+      }
+      
+      if (!animationStart) animationStart = timestamp - pausedElapsed;
+      const elapsed = timestamp - animationStart;
+      const progress = Math.min(elapsed / animationDuration, 1);
+      const easedProgress = easeInOutCubic(progress);
+      
+      // Use quadratic bezier curve for smooth, flowing path
+      const t = easedProgress;
+      const oneMinusT = 1 - t;
+      
+      currentPlaneX = oneMinusT * oneMinusT * startX + 
+                      2 * oneMinusT * t * controlX + 
+                      t * t * targetPlaneX;
+      
+      currentPlaneY = oneMinusT * oneMinusT * startY + 
+                      2 * oneMinusT * t * controlY + 
+                      t * t * targetPlaneY;
+      
+      // Calculate tangent angle for smooth rotation along curve
+      const tangentX = 2 * oneMinusT * (controlX - startX) + 2 * t * (targetPlaneX - controlX);
+      const tangentY = 2 * oneMinusT * (controlY - startY) + 2 * t * (targetPlaneY - controlY);
+      currentPlaneAngle = Math.atan2(tangentY, tangentX) * (180 / Math.PI) + 90;
+      
+      plane.style.left = `${currentPlaneX}px`;
+      plane.style.top = `${currentPlaneY}px`;
+      plane.style.transform = `rotate(${currentPlaneAngle}deg)`;
+      
+      if (progress < 1) {
+        animationFrameId = requestAnimationFrame(animatePlane);
+      } else {
+        isAnimating = false;
+        animationStart = null;
+        pausedElapsed = 0;
+        animationFrameId = null;
+      }
+    }
+    
+    // Automatic flight system
+    function flyToNextStop() {
+      if (isAnimating) return;
+      
+      const nextIndex = currentStopIndex + 1;
+      
+      // Check if we reached the end
+      if (nextIndex >= allStops.length) {
+        // Pause at final destination, then loop back
+        setTimeout(() => {
+          // Reset to beginning
+          currentStopIndex = 0;
+          targetPlaneX = stopPositions[0].x;
+          targetPlaneY = stopPositions[0].y;
+          targetPlaneAngle = 0;
+          
+          // Scroll back to top
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          
+          // Instantly reposition plane
+          currentPlaneX = stopPositions[0].x;
+          currentPlaneY = stopPositions[0].y;
+          plane.style.left = `${stopPositions[0].x}px`;
+          plane.style.top = `${stopPositions[0].y}px`;
+          
+          // Continue journey after scrolling
+          setTimeout(() => {
+            flyToNextStop();
+          }, 1500);
+        }, 3000);
+        return;
+      }
+      
+      // Fly to next stop
+      const nextPos = stopPositions[nextIndex];
+      const nextStop = allStops[nextIndex];
+      
+      // Store start position
+      startX = currentPlaneX;
+      startY = currentPlaneY;
+      startAngle = currentPlaneAngle;
+      
+      targetPlaneX = nextPos.x;
+      targetPlaneY = nextPos.y;
+      
+      // Create curved control point for smooth bezier arc
+      const midX = (startX + targetPlaneX) / 2;
+      const midY = (startY + targetPlaneY) / 2;
+      const dx = targetPlaneX - startX;
+      const dy = targetPlaneY - startY;
+      
+      // Offset control point perpendicular to the path for arc effect
+      const perpX = -dy * 0.3;
+      const perpY = dx * 0.3;
+      controlX = midX + perpX;
+      controlY = midY + perpY;
+      
+      // Start animation
+      isAnimating = true;
+      animationStart = null;
+      pausedElapsed = 0;
+      animationFrameId = requestAnimationFrame(animatePlane);
+      
+      // Scroll to next stop
+      const stopRect = nextStop.getBoundingClientRect();
+      const stopAbsoluteY = stopRect.top + window.scrollY;
+      const viewportCenter = window.innerHeight / 2;
+      
+      window.scrollTo({
+        top: stopAbsoluteY - viewportCenter + 30,
+        behavior: 'smooth'
+      });
+      
+      currentStopIndex = nextIndex;
+      
+      // Schedule next flight after pause
+      nextFlightTimeout = setTimeout(() => {
+        if (!isPaused) {
+          flyToNextStop();
+        }
+      }, animationDuration + 1500);
+    }
+    
+    // Pause/Resume functionality
+    const pauseButton = document.getElementById('pauseButton');
+    const pauseIcon = pauseButton.querySelector('.pause-icon');
+    const playIcon = pauseButton.querySelector('.play-icon');
+    
+    pauseButton.addEventListener('click', () => {
+      isPaused = !isPaused;
+      
+      if (isPaused) {
+        // Pause the animation
+        pauseIcon.classList.remove('active');
+        playIcon.classList.add('active');
+        pauseButton.setAttribute('aria-label', 'Resume animation');
+        
+        // Clear any pending flight timeout
+        if (nextFlightTimeout) {
+          clearTimeout(nextFlightTimeout);
+          nextFlightTimeout = null;
+        }
+        
+        // Store elapsed time when paused
+        if (animationStart !== null) {
+          pausedElapsed = performance.now() - animationStart;
+        }
+        
+        // Cancel animation frame
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+      } else {
+        // Resume the animation
+        pauseIcon.classList.add('active');
+        playIcon.classList.remove('active');
+        pauseButton.setAttribute('aria-label', 'Pause animation');
+        
+        if (isAnimating) {
+          // Resume mid-flight
+          animationStart = null;
+          animationFrameId = requestAnimationFrame(animatePlane);
+        } else {
+          // Resume after stop - calculate remaining wait time
+          const timeWaited = performance.now() - pausedTime;
+          const remainingWait = Math.max(0, 1500 - timeWaited);
+          
+          nextFlightTimeout = setTimeout(() => {
+            if (!isPaused) {
+              flyToNextStop();
+            }
+          }, remainingWait);
+        }
+      }
+      
+      pausedTime = performance.now();
+    });
+    
+    // Start automatic flight
+    setTimeout(() => {
+      flyToNextStop();
+    }, 2000);
+    
+    // Recalculate on resize
+    window.addEventListener('resize', () => {
+      calculateStopPositions();
+      if (!isAnimating) {
+        plane.style.left = `${stopPositions[currentStopIndex].x}px`;
+        plane.style.top = `${stopPositions[currentStopIndex].y}px`;
+      }
+    });
+    
+    // Modal functionality
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalClose = document.getElementById('modalClose');
+    const modalImage = document.getElementById('modalImage');
+    const modalDay = document.getElementById('modalDay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDescription = document.getElementById('modalDescription');
+    
+    // Add click listeners to all stop cards
+    document.querySelectorAll('.stop-content').forEach(card => {
+      card.addEventListener('click', (e) => {
+        const stop = card.closest('.stop');
+        const stopImageEl = card.querySelector('.stop-image');
+        const stopDayEl = card.querySelector('.stop-day');
+        const stopTitleEl = card.querySelector('.stop-title');
+        const stopDescriptionEl = card.querySelector('.stop-description');
+        
+        // Get the background style from the stop image
+        const bgStyle = window.getComputedStyle(stopImageEl).background;
+        modalImage.style.background = bgStyle;
+        
+        // Set text content
+        modalDay.textContent = stopDayEl.textContent;
+        modalTitle.textContent = stopTitleEl.textContent;
+        modalDescription.textContent = stopDescriptionEl.textContent;
+        
+        // Show modal
+        modalOverlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      });
+    });
+    
+    // Close modal on X button
+    modalClose.addEventListener('click', () => {
+      modalOverlay.classList.remove('active');
+      document.body.style.overflow = 'auto';
+    });
+    
+    // Close modal on overlay click
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) {
+        modalOverlay.classList.remove('active');
+        document.body.style.overflow = 'auto';
+      }
+    });
+    
+    // Close modal on ESC key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+        modalOverlay.classList.remove('active');
+        document.body.style.overflow = 'auto';
+      }
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a93e7f48143e2ff',t:'MTc2NDk0MTUxMC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
